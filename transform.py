@@ -1,4 +1,9 @@
-# transform the pandas dataframes
+"""
+transform.py
+
+does preprocessing on 400_households.csv 400_products.csv and 400_transactions.csv (all downloaded from the canvas page) and outputs transactions.csv products.csv and households.csv. The output is what I loaded into the Azure SQL DB.
+Use init_db.sh to load the data into a local sqlite db for testing
+"""
 
 import pandas as pd
 import numpy as np
