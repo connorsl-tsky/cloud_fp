@@ -13,7 +13,9 @@ def index():
 def hello():
     return jsonify(message="Hello from Flask")
 
-@app.route("/api/test")
+# example of what a database query looks like
+# (currently unhooked to prevent unneeded database running)
+# @app.route("/api/test")
 def test():
     load_dotenv()
     engine = create_engine(os.environ["DATABASE_URL"])
