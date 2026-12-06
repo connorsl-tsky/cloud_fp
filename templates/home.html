@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>Home</title>
+        <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    </head>
+    <body>
+        <h1>Home</h1>
+        <p>Username: {{ username }}</p>
+        <p>Password: {{ password }}</p>
+        <p>Email: {{ email }}</p>
+
+        <a href="/">Login</a><br>
+        <a href="/hshd-10">Data for Household 10</a><br>
+        <a href="/hshd-query">Query by Household #</a><br>
+        <a href="/data-upload">Data Upload</a><br>
+        <a href="/dashboard">Dashboard</a><br>
+        <a href="/product-frequency">Product Frequency</a><br>
+        <a href="/at-risk-customer">At Risk Customers</a><br>
+    </body>
+</html>

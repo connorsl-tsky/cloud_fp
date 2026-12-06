@@ -1,12 +1,22 @@
 <!DOCTYPE html>
 <html>
     <head>
-        <title>Homepage</title>
+        <title>Cloud Final Project Group 13</title>
         <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     </head>
     <body>
-        <h1>Homepage2</h1>
-        <p id="msg">Loading...</p>
-        <script src="{{ url_for('static', filename='app.js') }}"></script>
+        <div id="login">
+            <h1>Login</h1>
+            <form method="POST", action="{{ url_for('index') }}">
+                <label for="username">Username:</label>
+                <input type="text" name="username" id="username" required><br>
+                <label for="password">Password:</label>
+                <input type="text" name="password" id="password" required><br>
+                <label for="email">Email:</label>
+                <input type="text" name="email" id="email" required><br>
+                <button type="submit">Submit</button>
+            </form>
+        </div>
+        <script src="{{ url_for('static', filename='index.js') }}"></script>
     </body>
 </html>

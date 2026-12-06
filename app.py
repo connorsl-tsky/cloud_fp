@@ -1,45 +1,59 @@
 import os
-from flask import Flask, render_template, jsonify
+from flask import Flask, render_template, jsonify, request, redirect, url_for
 from sqlalchemy import create_engine, text
 from dotenv import load_dotenv
 
 app = Flask(__name__)
 
-# TODO handle basic user login, no DBMS interaction just do everything server-side (and maybe display profile info)
-# TODO add links to this page (or the post-login page) to the other webpages defined below
-@app.route("/")
+# I'm just keeping login info as global variables since actual authentication is really not necessary for a project like this
+username = ""
+password = ""
+email = ""
+
+@app.route("/", methods=["GET", "POST"])
 def index():
+    if request.method == "POST":
+        global username, password, email
+        username = request.form["username"]
+        password = request.form["password"]
+        email = request.form["email"]
+        return redirect(url_for("home"))
     return render_template("index.html")
+
+# home page with links to the other webpages
+@app.route("/home")
+def home():
+    return render_template("home.html", username=username, password=password, email=email)
 
 # TODO For Q3 - gets all transaction info for household id 10
 @app.route("/hshd-10")
 def hshd10():
-    pass 
+    return render_template("hshd_10.html")
 
 # TODO For Q4 - can input any HSHD # and get all transaction info for that household like in Q3. or display not found
 @app.route("/hshd-query")
 def hshd_query():
-    pass 
+    return render_template("hshd_query.html")
 
 # TODO For Q5 - can upload data that matches schemas into transactions (or any table?) in DBMS. send error if improper format
 @app.route("/data-upload")
 def data_upload():
-    pass
+    return render_template("data_upload.html")
 
 # TODO For Q6 - dashboard - we choose what to display / what questions we want to answer
 @app.route("/dashboard")
 def dashboard():
-    pass
+    return render_template("dashboard.html")
 
 # TODO For Q7 - answers product frequency question 'what products/product categories are commonly purchased together?'
 @app.route("/product-frequency")
 def product_frequency():
-    pass
+    return render_template("product_frequency.html")
 
 # TODO For Q8 - answers at risk customer questoin 'which customers may be at risk of disengaging with store?'
 @app.route("/at-risk-customer")
 def at_risk_customer():
-    pass
+    return render_template("at_risk_customer.html")
 
 # TODO delete when we have at least one real function - this is just to make sure the server works appropriately
 @app.route("/api/hello")
