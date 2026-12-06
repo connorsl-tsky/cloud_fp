@@ -69,6 +69,17 @@ def logout():
     session.clear()
     return redirect("/login")
 
+@app.route("/search")
+def search():
+    hshd_num = request.args.get("hshd_num", type=int)  # None if blank or not a number
+    if hshd_num is None:
+        return render_template("search.html")
+
+    with engine.connect() as conn:
+        rows = conn.execute(text(queries.HOUSEHOLD_SEARCH),
+                            {"hshd_num": hshd_num}).fetchall()
+    return render_template("search.html", hshd_num=hshd_num, rows=rows)
+
 @app.route("/api/hello")
 def hello():
     return jsonify(message="Hello from Flask")
