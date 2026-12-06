@@ -1,13 +1,73 @@
 import os
-from flask import Flask, render_template, jsonify
+from flask import Flask, render_template, jsonify, request, redirect, session
 from sqlalchemy import create_engine, text
+from sqlalchemy.pool import NullPool
 from dotenv import load_dotenv
+from werkzeug.security import generate_password_hash, check_password_hash # check and generate password hashes
+
+import queries
 
 app = Flask(__name__)
 
+load_dotenv()
+
+# set cookie 
+app.secret_key = os.environ.get("SECRET_KEY") or os.urandom(32)
+
+#close connection after request to prevent uncessary azure usage
+engine = create_engine(os.environ["DATABASE_URL"], poolclass=NullPool)
+
 @app.route("/")
 def index():
-    return render_template("index.html")
+    if "username" not in session:
+        return redirect("/login")
+    return render_template("welcome.html")
+
+@app.route("/register", methods=["GET", "POST"])
+def register():
+    if request.method == "GET":
+        return render_template("register.html")
+
+    username = request.form["username"]
+    email = request.form["email"]
+    password = request.form["password"]
+
+    # start and close conn, min usage
+    with engine.begin() as conn:
+        taken = conn.execute(text(queries.USERNAME_OR_EMAIL_TAKEN),
+                             {"username": username, "email": email}).first()
+        if not taken:
+            conn.execute(text(queries.INSERT_USER), {
+                "username": username,
+                "email": email,
+                "password_hash": generate_password_hash(password),
+            })
+
+    if taken:
+        return render_template("register.html", error="Username or email already taken.")
+    return redirect("/login")
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if request.method == "GET":
+        return render_template("login.html")
+
+    username = request.form["username"]
+    password = request.form["password"]
+    with engine.connect() as conn:
+        user = conn.execute(text(queries.GET_USER_BY_USERNAME),
+                            {"username": username}).first()
+    # conn closed since everything needing db done
+    if user and check_password_hash(user.PASSWORD_HASH, password):
+        session["username"] = user.USERNAME
+        session["email"] = user.EMAIL
+        return redirect("/")
+    return render_template("login.html", error="Wrong username or password.")
+
+@app.route("/logout")
+def logout():
+    session.clear()
+    return redirect("/login")
 
 @app.route("/api/hello")
 def hello():
