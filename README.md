@@ -17,6 +17,29 @@ cloud final project
    - if you don't have sqlite installed (check with `sqlite3 --version`), you can install on Windows with `winget install SQLite.SQLite`
    - NOTE: I didn't test the init super rigorously, so there might be some bugs/discrepancies between local db and Azure DB
  - add a `.env` file that contains the line `DATABASE_URL=sqlite:///local.db`
+ - run the app with `python app.py` and open http://127.0.0.1:5000
+
+# Pages
+ - `/register`, `/login`, `/logout` - accounts (username, email, password). Passwords are stored hashed in the `users` table
+ - `/` - home page with links, only when logged in
+ - `/household10` - joined data for HSHD_NUM 10, sorted as the instructions say
+ - `/search` - same thing for any HSHD_NUM
+ - `/upload` - upload a CSV in the same format as the `400_*.csv` files. It's cleaned like `transform.py` and replaces that table
+ - all SQL is in `queries.py`
+
+# For Azure (before merging the `login` branch into `main`)
+ - set `DATABASE_URL` in the App Service settings, or the app won't start
+ - optional: set `SECRET_KEY` if you want logins to persist thru app restarts
+ - create the `users` table in Azure SQL:
+   ```sql
+   CREATE TABLE users (
+       USER_ID int IDENTITY(1,1) PRIMARY KEY,
+       USERNAME nvarchar(50) NOT NULL UNIQUE,
+       EMAIL nvarchar(255) NOT NULL UNIQUE,
+       PASSWORD_HASH nvarchar(255) NOT NULL
+   );
+   ```
+ - check the queries in `queries.py` work on Azure
 
 # Reminders
 
