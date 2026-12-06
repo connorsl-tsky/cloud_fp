@@ -36,3 +36,10 @@ HOUSEHOLD_SEARCH = """
     ORDER BY h.HSHD_NUM, t.BASKET_NUM, t.YEAR, t.MONTH, t.DAY,
              t.PRODUCT_NUM, p.DEPARTMENT, p.COMMODITY
 """
+
+# upload page: clear table before csv load
+DELETE_ALL = {
+    "households": "DELETE FROM households",
+    "products": "DELETE FROM products",
+    "transactions": "DELETE FROM transactions",
+}

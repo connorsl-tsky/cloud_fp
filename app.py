@@ -4,8 +4,10 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.pool import NullPool
 from dotenv import load_dotenv
 from werkzeug.security import generate_password_hash, check_password_hash # check and generate password hashes
+import pandas as pd
 
 import queries
+from transform import clear_whitespace, clean_transactions
 
 app = Flask(__name__)
 
@@ -16,6 +18,9 @@ app.secret_key = os.environ.get("SECRET_KEY") or os.urandom(32)
 
 #close connection after request to prevent uncessary azure usage
 engine = create_engine(os.environ["DATABASE_URL"], poolclass=NullPool)
+
+# ID column for each table, used by the upload page
+ID_COLUMNS = {"households": "HSHD_ID", "products": "PRODUCT_ID", "transactions": "TRANS_ID"}
 
 @app.route("/")
 def index():
@@ -86,6 +91,25 @@ def household10():
         rows = conn.execute(text(queries.HOUSEHOLD_SEARCH),
                             {"hshd_num": 10}).fetchall()
     return render_template("search.html", hshd_num=10, rows=rows, fixed=True)
+
+@app.route("/upload", methods=["GET", "POST"])
+def upload():
+    if request.method == "GET":
+        return render_template("upload.html")
+
+    table = request.form["table"]
+    df = pd.read_csv(request.files["file"])
+    # same cleanup as transform.py
+    if table == "transactions":
+        df = clean_transactions(df)
+    else:
+        df = clear_whitespace(df)
+
+    # replace the table, deletes old stuff
+    with engine.begin() as conn:
+        conn.execute(text(queries.DELETE_ALL[table]))
+        df.to_sql(table, conn, if_exists="append", index_label=ID_COLUMNS[table])
+    return render_template("upload.html", message=f"Loaded {len(df)} rows into {table}")
 
 @app.route("/api/hello")
 def hello():

@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>Upload Data</title>
+        <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    </head>
+    <body>
+        <p><a href="/">Home</a></p>
+        <h1>Upload Data</h1>
+        <p>Pick a table and upload a CSV in the same format as the 400_*.csv files. It replaces that table.</p>
+        {% if message %}<p>{{ message }}</p>{% endif %}
+        <form method="post" enctype="multipart/form-data">
+            <select name="table">
+                <option value="households">Households</option>
+                <option value="products">Products</option>
+                <option value="transactions">Transactions</option>
+            </select>
+            <input type="file" name="file" accept=".csv" required>
+            <button type="submit">Upload</button>
+        </form>
+    </body>
+</html>
