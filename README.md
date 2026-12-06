@@ -2,11 +2,11 @@
 cloud final project
 
 # Info
- - Flask backend, html/css/javascript frontend (see `templates/` and `static/`)
- - entrypoint is `app.py`
- - use SQLite for local development
+ - Flask Python backend, HTML/CSS/Vanilla JS frontend (see `templates/` and `static/`)
+ - Entrypoint is `app.py`
+ - SQLite for local development, Azure SQL DB for prod
  - Auto deploys to Azure on pushes to `main`
- - `sqlalchemy` is an ORM (?) that kinda acts like an intermediary between the DBMS and queries - so I think it auto-translates SQL to the proper syntax depending on the DBMS used (e.g. SQLite vs. Azure SQL DB). There's a test query in app.py
+ - `sqlalchemy` python package for code-based DBMS interaction. It's an ORM (?) that kinda acts like an intermediary between the DBMS and queries - so I think it auto-translates SQL to the proper dialect depending on the DBMS used (SQLite and Azure SQL DB have different SQL dialects, so `sqlalchemy` auto translates between the two). There's a test query in app.py.
 
 # Setup
  - set up a virtual environment `python -m venv .venv`
@@ -26,11 +26,10 @@ cloud final project
    - Do not commit the SQLite DB to github - it'll probably be 100s of MB
  - For any ML tasks - train a `sklearn` model locally and save weights with `joblib`. We will not use a Cloud-based solution for ML because I don't think it's free. We will upload the `sklearn` weights to github, and the production app will load these weights instead of training the model to save on compute and to reduce cost
  - Use a .env file for any DB credential stuff. I can set environment variables in the Azure portal to the Azure SQL DB values
+ - Let the backend only worry about data querying, processing, and transfer. Don't do any heavy processing on the server to save on cloud compute resources, and instead do heavier computing (e.g. chart processing) on the client
+   - This means to use JavaScript libraries for charts such as Chart.js or Plotly.js
 
 # Schemas:
-
-**Note:** transform.py might've removed the name of the ID columns, so you might have to add those in manually or something  
-**Update:** I edited transform.py to fix this, so hopefully it's good
 
 households:
  - HSHD_ID - PK, smallint, not null
