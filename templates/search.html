@@ -6,11 +6,15 @@
     </head>
     <body>
         <p><a href="/">Home</a></p>
+        {% if fixed %}
+        <h1>Household 10</h1>
+        {% else %}
         <h1>Household Search</h1>
         <form method="get" action="/search">
             <label>HSHD_NUM <input name="hshd_num" type="number" value="{{ hshd_num or '' }}" required></label>
             <button type="submit">Search</button>
         </form>
+        {% endif %}
 
         {% if hshd_num %}
             {% if rows %}

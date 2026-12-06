@@ -80,6 +80,13 @@ def search():
                             {"hshd_num": hshd_num}).fetchall()
     return render_template("search.html", hshd_num=hshd_num, rows=rows)
 
+@app.route("/household10")
+def household10():
+    with engine.connect() as conn:
+        rows = conn.execute(text(queries.HOUSEHOLD_SEARCH),
+                            {"hshd_num": 10}).fetchall()
+    return render_template("search.html", hshd_num=10, rows=rows, fixed=True)
+
 @app.route("/api/hello")
 def hello():
     return jsonify(message="Hello from Flask")
