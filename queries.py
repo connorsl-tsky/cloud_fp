@@ -97,3 +97,20 @@ DASH_SPEND_BY_HH_SIZE = """
     GROUP BY h.HH_SIZE
     ORDER BY h.HH_SIZE
 """
+
+# product frequency page: count how many baskets have each pair of categories
+PRODUCT_PAIRS = """
+    WITH basket_items AS (
+        SELECT DISTINCT t.BASKET_NUM, p.COMMODITY
+        FROM transactions t
+        JOIN products p ON p.PRODUCT_NUM = t.PRODUCT_NUM
+    )
+    SELECT a.COMMODITY AS item1, b.COMMODITY AS item2, COUNT(*) AS baskets
+    FROM basket_items a
+    JOIN basket_items b ON a.BASKET_NUM = b.BASKET_NUM AND a.COMMODITY < b.COMMODITY
+    GROUP BY a.COMMODITY, b.COMMODITY
+    ORDER BY baskets DESC
+"""
+
+# product frequency page: total baskets, to turn pair counts into a %
+TOTAL_BASKETS = "SELECT COUNT(DISTINCT BASKET_NUM) FROM transactions"

@@ -170,10 +170,16 @@ def dashboard():
     return render_template("dashboard.html", data=data, regions=REGIONS, region=region,
                            kpi_cards=kpi_cards, first_year=first.YEAR)
 
-# TODO For Q7 - answers product frequency question 'what products/product categories are commonly purchased together?'
+# Q7 - answers product frequency question 'what products/product categories are commonly purchased together?'
 @app.route("/product-frequency")
 def product_frequency():
-    return render_template("product_frequency.html")
+    # top 10 category pairs that show up in the same basket
+    with engine.connect() as conn:
+        rows = conn.execute(text(queries.PRODUCT_PAIRS)).fetchmany(10)
+        total = conn.execute(text(queries.TOTAL_BASKETS)).scalar()
+    # % of all baskets that have both categories
+    pairs = [[r.item1 + " + " + r.item2, round(100 * r.baskets / total, 1)] for r in rows]
+    return render_template("product_frequency.html", pairs=pairs)
 
 # TODO For Q8 - answers at risk customer questoin 'which customers may be at risk of disengaging with store?'
 @app.route("/at-risk-customer")

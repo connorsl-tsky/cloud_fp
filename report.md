@@ -11,3 +11,12 @@ Sources:
  - https://www.geeksforgeeks.org/machine-learning/gradient-boosting-vs-random-forest/
  - https://www.geeksforgeeks.org/machine-learning/random-forest-algorithm-in-machine-learning/
  - https://www.geeksforgeeks.org/machine-learning/ml-gradient-boosting/
+
+# Q7
+**What products or product categories are commonly purchased together?**
+
+For this we used the 3 provided files (400_households.csv, 400_products.csv and 400_transactions.csv) which were loaded into the database. The transactions are joined with the products to get the category of each item and then we count how many baskets have each pair of categories. This is all done in one SQL query so the page updates whenever new data gets uploaded. The page shows the top 10 pairs as a bar chart.
+
+The most common pair was Grocery Staple + Produce which showed up in 34.8% of baskets (2,864 out of 8,238), with Dairy + Grocery Staple right behind at 34.5%. Grocery staples were in 7 of the top 10 pairs and the other common categories were dairy, produce and bakery, so most trips are pretty much a regular grocery run of staples and fresh food.
+
+The retailer could use this by putting bakery, dairy and produce closer to the grocery staples so people grab them on the same trip. It could also bundle common pairs like dairy + bakery as a deal or put a coupon on one item in a pair to get people to buy the other one too.

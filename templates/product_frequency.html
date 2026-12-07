@@ -3,10 +3,47 @@
     <head>
         <title>Product Frequency</title>
         <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+        <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
     </head>
-    <body>
-        <h1>Product Frequency</h1>
-        
+    <body class="wide">
         <a href="/home">Home</a>
-    </bdoy>
+
+        <div class="dash-header">
+            <div>
+                <h1>Product Frequency</h1>
+                <p>Which product categories are bought together in the same basket</p>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Top 10 pairs</h3><span class="sub">% of baskets with both</span>
+            <div class="chart-box tall"><canvas id="pairs"></canvas></div>
+            <p>Grocery staples, dairy and produce show up together the most, so keep them stocked and close together.</p>
+        </div>
+
+        <div class="card">
+            <h3>Cross-selling ideas</h3>
+            <ul>
+                <li>Put bakery, dairy and produce near grocery staples.</li>
+                <li>Bundle common pairs, like dairy + bakery, as a deal.</li>
+                <li>Put a coupon on one item of a pair to bring in sales of the other.</li>
+            </ul>
+        </div>
+
+        <script>
+            const pairs = {{ pairs|tojson }};
+            new Chart(document.getElementById("pairs"), {
+                type: "bar",
+                data: {
+                    labels: pairs.map(p => p[0]),
+                    datasets: [{ data: pairs.map(p => p[1]), backgroundColor: "#257de0", borderRadius: 4 }]
+                },
+                options: {
+                    indexAxis: "y",
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } }
+                }
+            });
+        </script>
+    </body>
 </html>
