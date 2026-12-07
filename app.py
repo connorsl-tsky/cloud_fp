@@ -90,10 +90,85 @@ def data_upload():
         df.to_sql(table, conn, if_exists="append", index_label=ID_COLUMNS[table])
     return render_template("data_upload.html", message=f"Loaded {len(df)} rows into {table}")
 
-# TODO For Q6 - dashboard - we choose what to display / what questions we want to answer
+# Q6 - dashboard. queries only add things up, the charts are drawn in the browser with Chart.js
+REGIONS = ["ALL", "CENTRAL", "EAST", "SOUTH", "WEST"]
+
+def percent_change(new, old):
+    return round(100 * (new - old) / old, 1)
+
 @app.route("/dashboard")
 def dashboard():
-    return render_template("dashboard.html")
+    region = request.args.get("region", "ALL")
+    if region not in REGIONS:
+        region = "ALL"
+    params = {"region": region}
+
+    # one connection for all the dashboard queries, closed at the end of the block
+    with engine.connect() as conn:
+        kpis = conn.execute(text(queries.DASH_KPIS), params).first()
+        by_year = conn.execute(text(queries.DASH_KPIS_BY_YEAR), params).fetchall()
+        by_month = conn.execute(text(queries.DASH_SPEND_BY_MONTH), params).fetchall()
+        by_dept = conn.execute(text(queries.DASH_SPEND_BY_DEPARTMENT), params).fetchall()
+        by_commodity = conn.execute(text(queries.DASH_SPEND_BY_COMMODITY), params).fetchall()
+        by_brand = conn.execute(text(queries.DASH_SPEND_BY_BRAND), params).fetchall()
+        by_loyalty = conn.execute(text(queries.DASH_SPEND_BY_LOYALTY), params).fetchall()
+        by_size = conn.execute(text(queries.DASH_SPEND_BY_HH_SIZE), params).fetchall()
+
+    # KPI cards, each with the change from the first year to the last year
+    first = by_year[0]
+    last = by_year[-1]
+    avg_basket = kpis.total_spend / kpis.baskets
+    kpi_cards = [
+        {"label": "Total spend", "value": f"${kpis.total_spend:,.0f}",
+         "change": percent_change(last.total_spend, first.total_spend)},
+        {"label": "Households", "value": f"{kpis.households:,}",
+         "change": percent_change(last.households, first.households)},
+        {"label": "Baskets", "value": f"{kpis.baskets:,}",
+         "change": percent_change(last.baskets, first.baskets)},
+        {"label": "Average basket", "value": f"${avg_basket:.2f}",
+         "change": percent_change(last.total_spend / last.baskets, first.total_spend / first.baskets)},
+    ]
+
+    # spend by month: one list of 5 numbers (Aug-Dec) per year
+    month_series = {}
+    for r in by_month:
+        if r.YEAR not in month_series:
+            month_series[r.YEAR] = []
+        month_series[r.YEAR].append(round(r.spend))
+
+    # loyalty is Y/N locally and True/False on Azure
+    loyalty = []
+    for r in by_loyalty:
+        if str(r.L).upper() in ("Y", "TRUE", "1"):
+            label = "Loyalty members"
+        else:
+            label = "Non-members"
+        loyalty.append([label, round(r.spend / r.households)])
+    loyalty.sort()
+
+    # missing household size is 'null' locally and NULL on Azure, show it last as Unknown
+    sizes = []
+    unknown = None
+    for r in by_size:
+        value = round(r.spend / r.households)
+        if r.HH_SIZE in (None, "null"):
+            unknown = ["Unknown", value]
+        else:
+            sizes.append([r.HH_SIZE, value])
+    if unknown:
+        sizes.append(unknown)
+
+    data = {
+        "months": ["Aug", "Sep", "Oct", "Nov", "Dec"],
+        "month_series": month_series,
+        "departments": [[r.DEPARTMENT, round(r.spend)] for r in by_dept],
+        "commodities": [[r.COMMODITY, round(r.spend)] for r in by_commodity[:7]],
+        "brands": [[r.BRAND_TY, round(r.spend)] for r in by_brand],
+        "loyalty": loyalty,
+        "sizes": sizes,
+    }
+    return render_template("dashboard.html", data=data, regions=REGIONS, region=region,
+                           kpi_cards=kpi_cards, first_year=first.YEAR)
 
 # TODO For Q7 - answers product frequency question 'what products/product categories are commonly purchased together?'
 @app.route("/product-frequency")

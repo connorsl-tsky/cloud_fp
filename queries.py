@@ -26,3 +26,74 @@ DELETE_ALL = {
 
 # login: tiny query to wake the Azure DB up if it's paused
 WAKE_DB = "SELECT 1"
+
+# dashboard queries
+DASH_KPIS = """
+    SELECT SUM(SPEND) AS total_spend,
+           COUNT(DISTINCT HSHD_NUM) AS households,
+           COUNT(DISTINCT BASKET_NUM) AS baskets
+    FROM transactions
+    WHERE :region = 'ALL' OR STORE_R = :region
+"""
+
+# same numbers split by year for the "vs 2018" change on each KPI card
+DASH_KPIS_BY_YEAR = """
+    SELECT YEAR, SUM(SPEND) AS total_spend,
+           COUNT(DISTINCT HSHD_NUM) AS households,
+           COUNT(DISTINCT BASKET_NUM) AS baskets
+    FROM transactions
+    WHERE :region = 'ALL' OR STORE_R = :region
+    GROUP BY YEAR
+    ORDER BY YEAR
+"""
+
+DASH_SPEND_BY_MONTH = """
+    SELECT YEAR, MONTH, SUM(SPEND) AS spend
+    FROM transactions
+    WHERE :region = 'ALL' OR STORE_R = :region
+    GROUP BY YEAR, MONTH
+    ORDER BY YEAR, MONTH
+"""
+
+DASH_SPEND_BY_DEPARTMENT = """
+    SELECT p.DEPARTMENT, SUM(t.SPEND) AS spend
+    FROM transactions t
+    JOIN products p ON p.PRODUCT_NUM = t.PRODUCT_NUM
+    WHERE :region = 'ALL' OR t.STORE_R = :region
+    GROUP BY p.DEPARTMENT
+    ORDER BY spend DESC
+"""
+
+DASH_SPEND_BY_COMMODITY = """
+    SELECT p.COMMODITY, SUM(t.SPEND) AS spend
+    FROM transactions t
+    JOIN products p ON p.PRODUCT_NUM = t.PRODUCT_NUM
+    WHERE :region = 'ALL' OR t.STORE_R = :region
+    GROUP BY p.COMMODITY
+    ORDER BY spend DESC
+"""
+
+DASH_SPEND_BY_BRAND = """
+    SELECT p.BRAND_TY, SUM(t.SPEND) AS spend
+    FROM transactions t
+    JOIN products p ON p.PRODUCT_NUM = t.PRODUCT_NUM
+    WHERE :region = 'ALL' OR t.STORE_R = :region
+    GROUP BY p.BRAND_TY
+"""
+
+DASH_SPEND_BY_LOYALTY = """
+    SELECT h.L, SUM(t.SPEND) AS spend, COUNT(DISTINCT t.HSHD_NUM) AS households
+    FROM transactions t
+    JOIN households h ON h.HSHD_NUM = t.HSHD_NUM
+    WHERE :region = 'ALL' OR t.STORE_R = :region
+    GROUP BY h.L
+"""
+
+DASH_SPEND_BY_HH_SIZE = """
+    SELECT h.HH_SIZE, SUM(t.SPEND) AS spend, COUNT(DISTINCT t.HSHD_NUM) AS households
+    FROM transactions t
+    JOIN households h ON h.HSHD_NUM = t.HSHD_NUM
+    WHERE :region = 'ALL' OR t.STORE_R = :region
+    GROUP BY h.HH_SIZE
+    ORDER BY h.HH_SIZE
+"""

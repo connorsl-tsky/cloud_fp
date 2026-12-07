@@ -3,10 +3,149 @@
     <head>
         <title>Dashboard</title>
         <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+        <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
     </head>
-    <body>
-        <h1>Dashboard</h1>
-        
+    <body class="wide">
         <a href="/home">Home</a>
-    </bdoy>
+
+        <div class="dash-header">
+            <div>
+                <h1>Dashboard</h1>
+                <p>Household spending, last 7 days of Aug-Dec, 2018 and 2019</p>
+            </div>
+            <form method="get" action="/dashboard">
+                <label>Store region
+                    <select name="region" onchange="this.form.submit()">
+                        {% for r in regions %}
+                        <option value="{{ r }}" {% if r == region %}selected{% endif %}>{{ "All regions" if r == "ALL" else r.title() }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+            </form>
+        </div>
+
+        <div class="kpis">
+            {% for k in kpi_cards %}
+            <div class="kpi">
+                <span class="kpi-label">{{ k.label }}</span>
+                <strong>{{ k.value }}</strong>
+                {% if k.change >= 0 %}
+                <span class="delta up">&#9650; +{{ k.change }}% vs {{ first_year }}</span>
+                {% else %}
+                <span class="delta down">&#9660; {{ k.change }}% vs {{ first_year }}</span>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="charts">
+            <div class="card">
+                <h3>Spend by month</h3><span class="sub">Total spend, 2018 vs 2019</span>
+                <div class="chart-box"><canvas id="months"></canvas></div>
+                <p>Spending was higher in 2019 than 2018, with October and November 2019 the biggest months.</p>
+            </div>
+            <div class="card">
+                <h3>Spend by department</h3><span class="sub">Total spend</span>
+                <div class="chart-box"><canvas id="departments"></canvas></div>
+                <p>Food makes up most of the spending, so food stock and food promotions matter most.</p>
+            </div>
+            <div class="card">
+                <h3>Loyalty members vs non-members</h3><span class="sub">Average spend per household</span>
+                <div class="chart-box"><canvas id="loyalty"></canvas></div>
+                <p>Loyalty members spend about twice as much as non-members, so signing people up pays off.</p>
+            </div>
+            <div class="card">
+                <h3>Top 7 categories</h3><span class="sub">Total spend</span>
+                <div class="chart-box"><canvas id="commodities"></canvas></div>
+                <p>Grocery staples are far ahead of every other category.</p>
+            </div>
+            <div class="card">
+                <h3>National vs private brand</h3><span class="sub">Share of total spend</span>
+                <div class="chart-box"><canvas id="brands"></canvas></div>
+                <p>Most spending goes to national brands, which leaves room to push the store's private label.</p>
+            </div>
+            <div class="card">
+                <h3>Household size</h3><span class="sub">Average spend per household</span>
+                <div class="chart-box"><canvas id="sizes"></canvas></div>
+                <p>Bigger households spend more, so family-size packs and bundles are worth offering.</p>
+            </div>
+        </div>
+
+        <script>
+            const data = {{ data|tojson }};
+            const BLUE = "#257de0";
+            const ORANGE = "#f47230";
+
+            Chart.defaults.font.family = "system-ui, sans-serif";
+            Chart.defaults.color = "#555";
+            Chart.defaults.maintainAspectRatio = false;
+
+            function money(value) {
+                return "$" + value.toLocaleString();
+            }
+
+            // bar chart for a list of [label, value] pairs
+            function barChart(id, rows, horizontal) {
+                new Chart(document.getElementById(id), {
+                    type: "bar",
+                    data: {
+                        labels: rows.map(row => row[0]),
+                        datasets: [{
+                            data: rows.map(row => row[1]),
+                            backgroundColor: BLUE,
+                            borderRadius: 4,
+                            maxBarThickness: 40
+                        }]
+                    },
+                    options: {
+                        indexAxis: horizontal ? "y" : "x",
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: { callbacks: { label: c => money(c.raw) } }
+                        }
+                    }
+                });
+            }
+
+            barChart("departments", data.departments);
+            barChart("loyalty", data.loyalty);
+            barChart("commodities", data.commodities, true);
+            barChart("sizes", data.sizes);
+
+            // spend by month: one set of bars per year
+            const years = Object.keys(data.month_series);
+            new Chart(document.getElementById("months"), {
+                type: "bar",
+                data: {
+                    labels: data.months,
+                    datasets: [
+                        { label: years[0], data: data.month_series[years[0]], backgroundColor: BLUE, borderRadius: 4 },
+                        { label: years[1], data: data.month_series[years[1]], backgroundColor: ORANGE, borderRadius: 4 }
+                    ]
+                },
+                options: {
+                    plugins: { tooltip: { callbacks: { label: c => c.dataset.label + ": " + money(c.raw) } } }
+                }
+            });
+
+            // brand share
+            new Chart(document.getElementById("brands"), {
+                type: "doughnut",
+                data: {
+                    labels: data.brands.map(row => row[0]),
+                    datasets: [{
+                        data: data.brands.map(row => row[1]),
+                        backgroundColor: [BLUE, ORANGE]
+                    }]
+                },
+                options: {
+                    cutout: "60%",
+                    plugins: {
+                        legend: { position: "right" },
+                        tooltip: { callbacks: { label: c => c.label + ": " + money(c.raw) } }
+                    }
+                }
+            });
+        </script>
+    </body>
 </html>
