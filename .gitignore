@@ -4,3 +4,4 @@
 .env
 .venv
 tdl.md
+__pycache__
