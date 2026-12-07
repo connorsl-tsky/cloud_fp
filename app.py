@@ -1,4 +1,5 @@
 import os
+import threading
 from flask import Flask, render_template, jsonify, request, redirect, url_for
 from sqlalchemy import create_engine, text
 from sqlalchemy.pool import NullPool
@@ -19,6 +20,14 @@ engine = create_engine(os.environ["DATABASE_URL"], poolclass=NullPool)
 # ID column for each table, used by the upload page
 ID_COLUMNS = {"households": "HSHD_ID", "products": "PRODUCT_ID", "transactions": "TRANS_ID"}
 
+def wake_db():
+    """tiny query to wake up db so other pages dont crash if db asleep"""
+    try:
+        with engine.connect() as conn:
+            conn.execute(text(queries.WAKE_DB))
+    except Exception:
+        pass
+
 # I'm just keeping login info as global variables since actual authentication is really not necessary for a project like this
 username = ""
 password = ""
@@ -31,6 +40,8 @@ def index():
         username = request.form["username"]
         password = request.form["password"]
         email = request.form["email"]
+        # wake db in separate thread so it doesn't block the redirect to home 
+        threading.Thread(target=wake_db, daemon=True).start()
         return redirect(url_for("home"))
     return render_template("index.html")
 

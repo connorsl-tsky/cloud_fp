@@ -23,3 +23,6 @@ DELETE_ALL = {
     "products": "DELETE FROM products",
     "transactions": "DELETE FROM transactions",
 }
+
+# login: tiny query to wake the Azure DB up if it's paused
+WAKE_DB = "SELECT 1"
