@@ -2,10 +2,41 @@
 <html>
     <head>
         <title>Household Query</title>
+        <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     </head>
     <body>
         <h1>Household Query</h1>
         
         <a href="/home">Home</a>
-    </bdoy>
+
+        <form method="get" action="/hshd-query">
+            <label>HSHD_NUM <input name="hshd_num" type="number" value="{{ hshd_num or '' }}" required></label>
+            <button type="submit">Search</button>
+        </form>
+
+        {% if hshd_num %}
+            {% if rows %}
+                <p>{{ rows|length }} rows for household {{ hshd_num }}</p>
+                <table border="1">
+                    <tr>
+                        <th>HSHD_NUM</th><th>BASKET_NUM</th><th>DATE</th><th>PRODUCT_NUM</th>
+                        <th>DEPARTMENT</th><th>COMMODITY</th><th>SPEND</th><th>UNITS</th>
+                        <th>STORE_R</th><th>BRAND_TY</th><th>NATURAL_ORGANIC</th>
+                        <th>LOYALTY</th><th>AGE_RANGE</th><th>INCOME_RANGE</th><th>HH_SIZE</th><th>CHILDREN</th>
+                    </tr>
+                    {% for r in rows %}
+                    <tr>
+                        <td>{{ r.HSHD_NUM }}</td><td>{{ r.BASKET_NUM }}</td>
+                        <td>{{ r.YEAR }}-{{ r.MONTH }}-{{ r.DAY }}</td><td>{{ r.PRODUCT_NUM }}</td>
+                        <td>{{ r.DEPARTMENT }}</td><td>{{ r.COMMODITY }}</td><td>{{ r.SPEND }}</td><td>{{ r.UNITS }}</td>
+                        <td>{{ r.STORE_R }}</td><td>{{ r.BRAND_TY }}</td><td>{{ r.NATURAL_ORGANIC_FLAG }}</td>
+                        <td>{{ r.L }}</td><td>{{ r.AGE_RANGE }}</td><td>{{ r.INCOME_RANGE }}</td><td>{{ r.HH_SIZE }}</td><td>{{ r.CHILDREN }}</td>
+                    </tr>
+                    {% endfor %}
+                </table>
+            {% else %}
+                <p>No results for household {{ hshd_num }}</p>
+            {% endif %}
+        {% endif %}
+    </body>
 </html>

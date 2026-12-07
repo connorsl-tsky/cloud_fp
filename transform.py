@@ -40,34 +40,33 @@ def month_code_to_num(month: str):
     """use above dict to convert month codes to ints"""
     return month_codes[month]
 
-h = pd.read_csv("400_households.csv")
-p = pd.read_csv("400_products.csv")
-t = pd.read_csv("400_transactions.csv")
+def clean_transactions(t: pd.DataFrame):
+    t = clear_whitespace(t)
 
-h = clear_whitespace(h)
-p = clear_whitespace(p)
-t = clear_whitespace(t)
+    # separate purchase into date, month, and year as additional (in t)
+    t = t.drop(columns=["YEAR"])
+    t[["DAY", "MONTH", "YEAR"]] = t["PURCHASE_"].str.split("-", expand=True)
+    t = t.drop(columns=["PURCHASE_"])
+    t["MONTH"] = t["MONTH"].map(month_code_to_num) # convert from 'AUG' to '8' etc.
+    t["DAY"] = t["DAY"].astype(np.int64)
+    t["YEAR"] = "20" + t["YEAR"] # from 18 to 2018 etc.
+    t["YEAR"] = t["YEAR"].astype(np.int64)
 
-# separate purchase into date, month, and year as additional (in t)
-t = t.drop(columns=["YEAR"])
-t[["DAY", "MONTH", "YEAR"]] = t["PURCHASE_"].str.split("-", expand=True)
-t = t.drop(columns=["PURCHASE_"])
-t["MONTH"] = t["MONTH"].map(month_code_to_num) # convert from 'AUG' to '8' etc.
-t["DAY"] = t["DAY"].astype(np.int64)
-t["YEAR"] = "20" + t["YEAR"] # from 18 to 2018 etc.
-t["YEAR"] = t["YEAR"].astype(np.int64)
+    # only last 7 days for aug, sept, oct, nov, dec
 
+    # august, october, december, have 31 days each and their last 7 days are between 25 - 31 (inclusive)
+    aod = t[((t["MONTH"] == 8) | (t["MONTH"] == 10) | (t["MONTH"] == 12)) & (t["DAY"] >= 25)]
+    # september november, have 30 days each, and last 7 days are 24-30
+    sn = t[((t["MONTH"] == 9) | (t["MONTH"] == 11)) & (t["DAY"] >= 24)]
 
+    return pd.concat([aod, sn])
 
-# only last 7 days for aug, sept, oct, nov, dec
+# only run when file called directly to prevent unecessary stuff when transform is imported
+if __name__ == "__main__":
+    h = clear_whitespace(pd.read_csv("400_households.csv"))
+    p = clear_whitespace(pd.read_csv("400_products.csv"))
+    t = clean_transactions(pd.read_csv("400_transactions.csv"))
 
-# august, october, december, have 31 days each and their last 7 days are between 25 - 31 (inclusive)
-aod = t[((t["MONTH"] == 8) | (t["MONTH"] == 10) | (t["MONTH"] == 12)) & (t["DAY"] >= 25)]
-# september november, have 30 days each, and last 7 days are 24-30
-sn = t[((t["MONTH"] == 9) | (t["MONTH"] == 11)) & (t["DAY"] >= 24)]
-
-t = pd.concat([aod, sn])
-
-h.to_csv("households.csv", index_label="HSHD_ID")
-p.to_csv("products.csv", index_label="PRODUCT_ID")
-t.to_csv("transactions.csv", index_label="TRANS_ID")
+    h.to_csv("households.csv", index_label="HSHD_ID")
+    p.to_csv("products.csv", index_label="PRODUCT_ID")
+    t.to_csv("transactions.csv", index_label="TRANS_ID")

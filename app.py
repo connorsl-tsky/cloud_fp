@@ -1,9 +1,23 @@
 import os
 from flask import Flask, render_template, jsonify, request, redirect, url_for
 from sqlalchemy import create_engine, text
+from sqlalchemy.pool import NullPool
 from dotenv import load_dotenv
+import pandas as pd
+
+import queries
+from transform import clear_whitespace, clean_transactions
 
 app = Flask(__name__)
+
+load_dotenv()
+
+# one engine for the whole app. NullPool means no connection stays open:
+# each `with engine.connect()` block opens one and closes it at the end
+engine = create_engine(os.environ["DATABASE_URL"], poolclass=NullPool)
+
+# ID column for each table, used by the upload page
+ID_COLUMNS = {"households": "HSHD_ID", "products": "PRODUCT_ID", "transactions": "TRANS_ID"}
 
 # I'm just keeping login info as global variables since actual authentication is really not necessary for a project like this
 username = ""
@@ -25,20 +39,45 @@ def index():
 def home():
     return render_template("home.html", username=username, password=password, email=email)
 
-# TODO For Q3 - gets all transaction info for household id 10
+# Q3 - all transaction info for household 10
 @app.route("/hshd-10")
 def hshd10():
-    return render_template("hshd_10.html")
+    with engine.connect() as conn:
+        rows = conn.execute(text(queries.HOUSEHOLD_SEARCH),
+                            {"hshd_num": 10}).fetchall()
+    return render_template("hshd_10.html", rows=rows)
 
-# TODO For Q4 - can input any HSHD # and get all transaction info for that household like in Q3. or display not found
+# Q4 - input any HSHD # and get all transaction info for that household like in Q3, or display not found
 @app.route("/hshd-query")
 def hshd_query():
-    return render_template("hshd_query.html")
+    hshd_num = request.args.get("hshd_num", type=int)  # None if blank or not a number
+    if hshd_num is None:
+        return render_template("hshd_query.html")
 
-# TODO For Q5 - can upload data that matches schemas into transactions (or any table?) in DBMS. send error if improper format
-@app.route("/data-upload")
+    with engine.connect() as conn:
+        rows = conn.execute(text(queries.HOUSEHOLD_SEARCH),
+                            {"hshd_num": hshd_num}).fetchall()
+    return render_template("hshd_query.html", hshd_num=hshd_num, rows=rows)
+
+# Q5 - upload a CSV in the same format as the 400_*.csv files. replaces that table
+@app.route("/data-upload", methods=["GET", "POST"])
 def data_upload():
-    return render_template("data_upload.html")
+    if request.method == "GET":
+        return render_template("data_upload.html")
+
+    table = request.form["table"]
+    df = pd.read_csv(request.files["file"])
+    # same cleanup as transform.py
+    if table == "transactions":
+        df = clean_transactions(df)
+    else:
+        df = clear_whitespace(df)
+
+    # replace the table, deletes old stuff
+    with engine.begin() as conn:
+        conn.execute(text(queries.DELETE_ALL[table]))
+        df.to_sql(table, conn, if_exists="append", index_label=ID_COLUMNS[table])
+    return render_template("data_upload.html", message=f"Loaded {len(df)} rows into {table}")
 
 # TODO For Q6 - dashboard - we choose what to display / what questions we want to answer
 @app.route("/dashboard")
@@ -64,9 +103,7 @@ def hello():
 # TODO delete when not needed anymore
 @app.route("/api/test")
 def test():
-    # TODO move following two lines to beginning of server code
-    load_dotenv()
-    engine = create_engine(os.environ["DATABASE_URL"])
+    # uses the shared engine at the top, and the `with` block closes the connection
     query = text("""
         SELECT MONTH, COUNT(*) AS n
         FROM transactions
@@ -74,7 +111,6 @@ def test():
         GROUP BY MONTH
         ORDER BY MONTH
     """)
-    # TODO - does this block of code close the connection? the connection should be closed after each query to prevent unneeded db running
     with engine.connect() as conn:
         rows = conn.execute(query, {"year": 2018}).fetchall()
     output = [list(row) for row in rows]

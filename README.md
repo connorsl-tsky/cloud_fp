@@ -17,6 +17,19 @@ cloud final project
    - if you don't have sqlite installed (check with `sqlite3 --version`), you can install on Windows with `winget install SQLite.SQLite`
    - NOTE: I didn't test the init super rigorously, so there might be some bugs/discrepancies between local db and Azure DB
  - add a `.env` file that contains the line `DATABASE_URL=sqlite:///local.db`
+ - run the app with `python app.py` and open http://127.0.0.1:5000
+
+# Pages
+ - `/` - login form (username, password, email), then `/home` with links to every page
+ - `/hshd-10` - joined data for HSHD_NUM 10, sorted as the instructions say
+ - `/hshd-query` - same thing for any HSHD_NUM
+ - `/data-upload` - upload a CSV in the same format as the `400_*.csv` files. It's cleaned like `transform.py` and replaces that table
+ - `/dashboard`, `/product-frequency`, `/at-risk-customer` - still TODO
+ - all SQL is in `queries.py`
+
+# For Azure
+ - set `DATABASE_URL` in the App Service settings, or the app won't start
+ - check the queries in `queries.py` work on Azure
 
 # Reminders
 
