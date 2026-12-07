@@ -6,16 +6,22 @@
     </head>
     <body>
         <h1>Home</h1>
-        <p>Username: {{ username }}</p>
-        <p>Password: {{ password }}</p>
-        <p>Email: {{ email }}</p>
 
-        <a href="/">Login</a><br>
-        <a href="/hshd-10">Data for Household 10</a><br>
-        <a href="/hshd-query">Query by Household #</a><br>
-        <a href="/data-upload">Data Upload</a><br>
-        <a href="/dashboard">Dashboard</a><br>
-        <a href="/product-frequency">Product Frequency</a><br>
-        <a href="/at-risk-customer">At Risk Customers</a><br>
+        <div class="info">
+            <p><span>Username</span>{{ username }}</p>
+            <p><span>Password</span>{{ password }}</p>
+            <p><span>Email</span>{{ email }}</p>
+        </div>
+
+        <div class="links">
+            <a href="/hshd-10">Data for Household 10</a>
+            <a href="/hshd-query">Query by Household #</a>
+            <a href="/data-upload">Data Upload</a>
+            <a href="/dashboard">Dashboard</a>
+            <a href="/product-frequency">Product Frequency</a>
+            <a href="/at-risk-customer">At Risk Customers</a>
+        </div>
+
+        <a href="/">Login</a>
     </body>
 </html>
