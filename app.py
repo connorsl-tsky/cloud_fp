@@ -203,8 +203,8 @@ def at_risk_customer():
 
     # compare some stats for at risk vs. not at risk
     # loyalty
-    at_risk_l_p = len(months[(months["AT_RISK"] == True) & (months["L"] == 'Y')]) / num_at_risk
-    nar_l_p = len(months[(months["AT_RISK"] == False) & (months["L"] == 'Y')]) / num_nar
+    at_risk_l_p = len(months[(months["AT_RISK"] == True) & ((months["L"] == 'Y') | (months["L"] == True))]) / num_at_risk
+    nar_l_p = len(months[(months["AT_RISK"] == False) & ((months["L"] == 'Y') | (months["L"] == True))]) / num_nar
 
     # age range
     age_range_categories = ['19-24', '25-34', '35-44', '45-54', '55-64', '65-74', '75+', 'null']
