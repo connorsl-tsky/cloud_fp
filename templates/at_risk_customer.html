@@ -3,10 +3,77 @@
     <head>
         <title>At Risk Customers</title>
         <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+        <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
     </head>
-    <body>
-        <h1>At Risk Customers</h1>
-        
+    <body class="wide">
         <a href="/home">Home</a>
+
+        <div class="dash-header">
+            <div>
+                <h1>At Risk Customers</h1>
+                <p>Relationships between customers that are at risk of ending business with us</p>
+                <p>At Risk = less than 1/2 * avg monthly transactions and less than 1/2 * avg monthly spending</p>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Loyalty</h3><span class="sub">At Risk vs. Not At Risk loyalty rates</span>
+            <div class="chart-box tall"><canvas id="loyalty"></canvas></div>
+        </div>
+
+        <div class="card">
+            <h3>Age Range</h3><span class="sub">At Risk vs. Not At Risk age ranges</span>
+            <div class="chart-box tall"><canvas id="age"></canvas></div>
+        </div>
+
+        <div class="card">
+            <h3>Customer Churn Ideas</h3>
+            <ul>
+                <li>There is an association betwen being at risk and not being in the rewards program. Perhaps having a program or initiative to increase awareness of rewards program and help people sign up could avoid churn.</li>
+                <li>There is little association between age and being at risk, but most at risk people are in the 55-65 age range. Perhaps marketing towards that age range or offering more products that those in that age range prefer to purchase could reduce churn.</li>
+            </ul>
+        </div>
+
+        <script>
+            const loyalty = {{ loyalty|tojson }};
+            const age = {{ age|tojson }}
+
+            new Chart(document.getElementById("loyalty"), {
+                type: "bar",
+                data: {
+                    labels: ["At Risk", "Not At Risk"],
+                    datasets: [{ data: loyalty, backgroundColor: "#257de0", borderRadius: 4 }]
+                },
+                options: {
+                    indexAxis: "y",
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: {max: 1}
+                    }
+                }
+            });
+
+            
+            new Chart(document.getElementById("age"), {
+                type: "bar",
+                data: {
+                    labels: ['19-24', '25-34', '35-44', '45-54', '55-64', '65-74', '75+', 'null'],
+                    datasets: [
+                        { label: "At Risk", data: age[0], backgroundColor: "#257de0", borderRadius: 4 },
+                        { label: "Not At Risk", data: age[1], backgroundColor: "#e09926", borderRadius: 4 }
+                    ]
+                },
+                options: {
+                    // indexAxis: "y",
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: true } },
+                    scales: {
+                        x: { stacked: true },
+                        y: { stacked: true, max: 1, title: { display: true, text: "% of Age Range" } }
+                    }
+                }
+            });
+        </script>
     </bdoy>
 </html>

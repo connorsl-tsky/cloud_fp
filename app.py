@@ -5,6 +5,7 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.pool import NullPool
 from dotenv import load_dotenv
 import pandas as pd
+import numpy as np
 
 import queries
 from transform import clear_whitespace, clean_transactions
@@ -48,7 +49,7 @@ def index():
 # home page with links to the other webpages
 @app.route("/home")
 def home():
-    return render_template("home.html", username=username, password=password, email=email)
+    return render_template("home.html", username=username, email=email)
 
 # Q3 - all transaction info for household 10
 @app.route("/hshd-10")
@@ -184,29 +185,36 @@ def product_frequency():
 # TODO For Q8 - answers at risk customer questoin 'which customers may be at risk of disengaging with store?'
 @app.route("/at-risk-customer")
 def at_risk_customer():
-    return render_template("at_risk_customer.html")
-
-# TODO delete when we have at least one real function - this is just to make sure the server works appropriately
-@app.route("/api/hello")
-def hello():
-    return jsonify(message="Hello from Flask")
-
-# example of what a database query looks like
-# TODO delete when not needed anymore
-@app.route("/api/test")
-def test():
-    # uses the shared engine at the top, and the `with` block closes the connection
-    query = text("""
-        SELECT MONTH, COUNT(*) AS n
-        FROM transactions
-        WHERE YEAR = :year
-        GROUP BY MONTH
-        ORDER BY MONTH
-    """)
+    # get rows grouped by household and month -> count transactions, money spent    
     with engine.connect() as conn:
-        rows = conn.execute(query, {"year": 2018}).fetchall()
-    output = [list(row) for row in rows]
-    return jsonify(rows=output)
+        result = conn.execute(text(queries.MONTH_SUMMARY))
+    
+        # turn rows into df
+        months = pd.DataFrame(result.fetchall(), columns=result.keys())
+    
+    # determine avg spending and num transactions
+    avg_spending = months["AVG_SPEND"].mean()
+    avg_trans = months["AVG_TRANS_PMONTH"].mean()
+
+    # add column to determine if at risk
+    months["AT_RISK"] = (months["AVG_SPEND"] < avg_spending/2) & (months["AVG_TRANS_PMONTH"] < avg_trans/2)
+    num_at_risk = len(months[months["AT_RISK"] == True])
+    num_nar = len(months[months["AT_RISK"] == False]) # nar = not at risk
+
+    # compare some stats for at risk vs. not at risk
+    # loyalty
+    at_risk_l_p = len(months[(months["AT_RISK"] == True) & (months["L"] == 'Y')]) / num_at_risk
+    nar_l_p = len(months[(months["AT_RISK"] == False) & (months["L"] == 'Y')]) / num_nar
+
+    # age range
+    age_range_categories = ['19-24', '25-34', '35-44', '45-54', '55-64', '65-74', '75+', 'null']
+    at_risk_age_p = np.array([len(months[(months["AT_RISK"] == True) & (months["AGE_RANGE"] == val)]) for val in age_range_categories])
+    nar_age_p = np.array([len(months[(months["AT_RISK"] == False) & (months["AGE_RANGE"] == val)]) for val in age_range_categories])
+    totals = at_risk_age_p + nar_age_p
+    at_risk_age_p = list(at_risk_age_p / totals)
+    nar_age_p = list(nar_age_p / totals)
+
+    return render_template("at_risk_customer.html",loyalty=[at_risk_l_p, nar_l_p], age=[at_risk_age_p, nar_age_p])
 
 if __name__ == "__main__":
     app.run(debug=True)

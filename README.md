@@ -1,5 +1,6 @@
 # cloud_fp
-cloud final project
+Intro to Cloud Computing final project
+Abhishek Rautela, Connor Slutsky
 
 # Info
  - Flask Python backend, HTML/CSS/Vanilla JS frontend (see `templates/` and `static/`)
@@ -24,7 +25,9 @@ cloud final project
  - `/hshd-10` - joined data for HSHD_NUM 10, sorted as the instructions say
  - `/hshd-query` - same thing for any HSHD_NUM
  - `/data-upload` - upload a CSV in the same format as the `400_*.csv` files. It's cleaned like `transform.py` and replaces that table
- - `/dashboard`, `/product-frequency`, `/at-risk-customer` - still TODO
+ - `/dashboard` - dashboard of various metrics and business insights
+ - `/product-frequency` - identifies which products are often sold together and should be placed togather
+ - `/at-risk-customer` - analysis to determine what to do about customer churn
  - all SQL is in `queries.py`
 
 # For Azure
