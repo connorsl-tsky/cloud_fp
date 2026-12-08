@@ -120,5 +120,5 @@ MONTH_SUMMARY = """
     SELECT t.HSHD_NUM, COUNT(*)/10.0 AS AVG_TRANS_PMONTH, SUM(t.SPEND)/10.0 AS AVG_SPEND, h.L, h.AGE_RANGE
     FROM transactions t
     JOIN households h ON h.HSHD_NUM=t.HSHD_NUM
-    GROUP BY t.HSHD_NUM;
+    GROUP BY t.HSHD_NUM, h.L, h.AGE_RANGE;
 """
